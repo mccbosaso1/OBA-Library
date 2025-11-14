@@ -1,0 +1,188 @@
+<!--
+Maktabadda Dugsiga — Starter Website
+Language: Somali
+This single-file starter contains:
+1) Qorshe guud (features, role, database schema)
+2) Hal fayl HTML/CSS/JS tusaale ah (index.html) oo ku shaqeyn kara static ahaan
+3) Tilmaamo ku saabsan backend (Node.js + Express + MongoDB) iyo endpoints
+4) Talaabooyinka xiga iyo ikhtiyaarro farsamo
+-->
+
+<!doctype html>
+<html lang="so">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OBA Library School</title>
+  <style>
+    body{font-family: Arial, Helvetica, sans-serif; margin:0; padding:0; background:#f4f6f8}
+    header{background:#0b57a4;color:rgb(236, 252, 91);padding:16px;display:flex;align-items:center;gap:12px}
+    header img{height:60px;width:auto;border-radius:50%;background:white;padding:4px}
+    .container{max-width:960px;margin:20px auto;padding:16px;background:white;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,0.06)}
+    .grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+    input,select,button,textarea{font-size:14px;padding:8px;margin:6px 0;width:100%;box-sizing:border-box}
+    .book{padding:10px;border-bottom:1px solid #eee}
+    .book h4{margin:0 0 6px}
+    .small{font-size:13px;color:#666}
+    .actions{display:flex;gap:8px}
+    footer{padding:12px;text-align:center;color:#666;font-size:13px}
+    pre{background:#f7f7f9;padding:12px;border-radius:6px;overflow:auto}
+  </style>
+</head>
+<body>
+  <header>
+    <img src="88888.jfif" alt="Omar Binu Abdil Aziz Co-Education School Logo" width="200" height="200">
+    <h1>OMAR BIN ABDILAZIZ SCHOOL LIBRARY</h1>
+  </header>
+
+  <main class="container">
+    <div class="grid">
+      <section>
+        <h2>Liiska Buugaagta</h2>
+        <input id="search" placeholder="Raadi buug (title, author, isbn)...">
+        <div id="booksList"></div>
+      </section>
+
+      <aside>
+        <h3>Kudar Buug</h3>
+        <input id="title" placeholder="Cinwaanka buugga">
+        <input id="author" placeholder="Qoraa">
+        <input id="isbn" placeholder="ISBN">
+        <select id="category">
+          <option value="">-- Qaybta --</option>
+          <option>Science</option>
+          <option>History</option>
+          <option>Fasalka</option>
+          <option>Other</option>
+        </select>
+        <input id="copies" type="number" placeholder="Tirada nuqulada" value="1">
+        <button id="addBtn">Kudar Buug</button>
+
+        <h3>Maamulka amaahda</h3>
+        <input id="memberName" placeholder="Magaca ardayga / xubin">
+        <input id="memberId" placeholder="ID/xubin">
+        <input id="loanIsbn" placeholder="ISBN buugga la amaahayo">
+        <button id="loanBtn">Amaah Buug</button>
+        <div id="msg" class="small"></div>
+      </aside>
+    </div>
+  </main>
+
+  <footer>
+    Demo — boggan waa tusaale static ah. Si aad u samayso mid dhab ah, raac tilmaamaha backend hoose.
+  </footer>
+
+  <script>
+    // Tusaale: kaydinta xogta gudaha browser (localStorage) si demo ahaan
+    const booksKey = 'school_books_demo_v1'
+
+    function loadBooks(){
+      const raw = localStorage.getItem(booksKey)
+      return raw ? JSON.parse(raw) : []
+    }
+    function saveBooks(arr){ localStorage.setItem(booksKey, JSON.stringify(arr)) }
+
+    function renderBooks(filter=''){
+      const list = document.getElementById('booksList')
+      const books = loadBooks().filter(b => (b.title+b.author+b.isbn).toLowerCase().includes(filter.toLowerCase()))
+      list.innerHTML = ''
+      if(books.length===0){ list.innerHTML = '<p class="small">Ma jiro buug la helay</p>'; return }
+      books.forEach(b=>{
+        const div = document.createElement('div'); div.className='book'
+        div.innerHTML = `<h4>${b.title}</h4><div class="small">${b.author} | ISBN: ${b.isbn} | Nuqullo: ${b.copies}</div>
+        <div class="actions"><button data-isbn="${b.isbn}" class="del">Delete</button></div>`
+        list.appendChild(div)
+      })
+    }
+
+    document.getElementById('addBtn').addEventListener('click', ()=>{
+      const title = document.getElementById('title').value.trim()
+      const author = document.getElementById('author').value.trim()
+      const isbn = document.getElementById('isbn').value.trim()
+      const copies = parseInt(document.getElementById('copies').value) || 1
+      if(!title || !author || !isbn){ alert('Fadlan buuxi title, author iyo isbn'); return }
+      const books = loadBooks()
+      if(books.find(b=>b.isbn===isbn)){ alert('ISBN hore ayuu u jiray'); return }
+      books.push({title,author,isbn,copies,category:document.getElementById('category').value})
+      saveBooks(books); renderBooks()
+      document.getElementById('title').value=''; document.getElementById('author').value=''; document.getElementById('isbn').value=''
+    })
+
+    document.getElementById('booksList').addEventListener('click', e=>{
+      if(e.target.classList.contains('del')){
+        const isbn = e.target.dataset.isbn
+        let books = loadBooks()
+        books = books.filter(b=>b.isbn!==isbn)
+        saveBooks(books); renderBooks()
+      }
+    })
+
+    document.getElementById('search').addEventListener('input', e=>renderBooks(e.target.value))
+
+    // Amaah buug demo
+    document.getElementById('loanBtn').addEventListener('click', ()=>{
+      const member = document.getElementById('memberName').value.trim()
+      const memberId = document.getElementById('memberId').value.trim()
+      const isbn = document.getElementById('loanIsbn').value.trim()
+      const msg = document.getElementById('msg')
+      if(!member||!memberId||!isbn){ msg.textContent='Fadlan buuxi xogta amaahda'; return }
+      const books = loadBooks()
+      const book = books.find(b=>b.isbn===isbn)
+      if(!book){ msg.textContent='ISBN lama helin'; return }
+      if(book.copies<=0){ msg.textContent='Buuggu dhammaaday'; return }
+      book.copies = book.copies - 1; saveBooks(books)
+      msg.textContent = `Buugga '${book.title}' ayaa la siiyay ${member} (ID: ${memberId})`;
+      renderBooks(document.getElementById('search').value)
+    })
+
+    // Initialize with some sample books
+    if(loadBooks().length===0){
+      saveBooks([
+        {title:'Science for Kids',author:'A. Ahmed',isbn:'1001',copies:3,category:'Science'},
+        {title:'Somali History',author:'B. Ali',isbn:'1002',copies:2,category:'History'}
+      ])
+    }
+    renderBooks()
+  </script>
+
+  <!--
+  Backend suggestions (Node.js + Express + MongoDB)
+
+  Collections (MongoDB):
+  - books: { _id, title, author, isbn, category, copies, createdAt }
+  - members: { _id, name, memberId, class, contact }
+  - loans: { _id, bookId, memberId, loanDate, dueDate, returned }
+  - users: { _id, name, email, passwordHash, role } // role: admin, librarian
+
+  Example endpoints:
+  GET /api/books
+  GET /api/books?q=search
+  POST /api/books  {title,author,isbn,copies}
+  PUT /api/books/:id
+  DELETE /api/books/:id
+
+  POST /api/members
+  POST /api/loans  {bookId,memberId,dueDate}
+  POST /api/returns {loanId}
+
+  Authentication: JWT or sessions (passport.js)
+
+  Deployment: Vercel/Netlify for frontend + Heroku/Render or DigitalOcean for backend. Use MongoDB Atlas for DB.
+
+  Security & features to add later:
+  - Validation, input sanitization
+  - Role-based access
+  - Export/import CSV/Excel
+  - Barcode or QR scanning for ISBN (mobile)
+  - Search + pagination
+  - Reminder emails for overdue books
+
+  Talaabooyinka xiga (suggestions):
+  1) Go'aami stack (static site only vs dynamic with backend)
+  2) Haddii backend la rabo: aniga waan kaa caawin karaa ku qorida API endpoints, schema, iyo deployment
+  3) Haddii aad rabto UI/UX: waan naqshadayn karaa boggaga iyo wireframes
+
+  Haddii aad rabto, waan u badali karaa tusaalahan Next.js/React ama Node+Express code diyaar ah.
+  -->
+</body>
+</html>
